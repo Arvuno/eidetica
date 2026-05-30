@@ -261,7 +261,7 @@ impl BackendImpl for InMemory {
         Ok(ids)
     }
 
-    async fn current_snapshot(&self, tree: &ID) -> Result<Snapshot> {
+    async fn snapshot(&self, tree: &ID) -> Result<Snapshot> {
         // Fast path: check cache with read lock
         {
             let inner = self.inner.read().unwrap();
@@ -289,14 +289,14 @@ impl BackendImpl for InMemory {
         traversal::get_store_tips(&mut inner, tree, subtree).map(Snapshot::new)
     }
 
-    async fn store_snapshot_up_to(
+    async fn store_snapshot_at(
         &self,
         tree: &ID,
         subtree: &str,
-        main_entries: &[ID],
+        main_snapshot: &Snapshot,
     ) -> Result<Snapshot> {
         let mut inner = self.inner.write().unwrap();
-        traversal::get_store_tips_up_to_entries(&mut inner, tree, subtree, main_entries)
+        traversal::get_store_tips_up_to_entries(&mut inner, tree, subtree, main_snapshot.tips())
             .map(Snapshot::new)
     }
 
@@ -354,12 +354,7 @@ impl BackendImpl for InMemory {
         storage::get_tree_from_tips(&inner, tree, tips)
     }
 
-    async fn get_store_at(
-        &self,
-        tree: &ID,
-        subtree: &str,
-        snapshot: &Snapshot,
-    ) -> Result<Vec<Entry>> {
+    async fn store_at(&self, tree: &ID, subtree: &str, snapshot: &Snapshot) -> Result<Vec<Entry>> {
         let inner = self.inner.read().unwrap();
         storage::get_store_from_tips(&inner, tree, subtree, snapshot.tips())
     }

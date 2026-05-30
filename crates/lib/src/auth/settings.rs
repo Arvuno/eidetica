@@ -176,13 +176,13 @@ impl AuthSettings {
 
     // ==================== Delegation Operations ====================
 
-    /// Add or update a delegated tree reference
+    /// Add or update a delegated tree reference.
     ///
-    /// The delegation is stored by root tree ID, extracted from `tree_ref.tree.root`.
-    /// This ensures collision-resistant storage similar to key storage by pubkey.
+    /// The delegation is keyed by `tree_ref.root` — the delegated database's
+    /// root ID, which the ref carries explicitly.
     pub fn add_delegated_tree(&mut self, tree_ref: DelegatedTreeRef) -> Result<()> {
-        let root_id = tree_ref.tree.root.to_string();
-        self.inner.set(format!("delegations.{root_id}"), tree_ref);
+        let root = tree_ref.root.clone();
+        self.inner.set(format!("delegations.{root}"), tree_ref);
         Ok(())
     }
 

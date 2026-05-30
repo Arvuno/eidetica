@@ -279,7 +279,7 @@ pub fn bench_tips_finding(c: &mut Criterion) {
         .enable_all()
         .build()
         .expect("Failed to build Tokio runtime");
-    let mut group = c.benchmark_group("current_snapshot");
+    let mut group = c.benchmark_group("snapshot");
 
     for num_tips in [5, 10, 25] {
         group.bench_with_input(
@@ -298,7 +298,7 @@ pub fn bench_tips_finding(c: &mut Criterion) {
                         rt.block_on(async {
                             let backend = tree.backend().expect("Failed to get backend");
                             let snapshot = backend
-                                .current_snapshot(tree.root_id())
+                                .snapshot(tree.root_id())
                                 .await
                                 .expect("Failed to get snapshot");
                             black_box(snapshot);

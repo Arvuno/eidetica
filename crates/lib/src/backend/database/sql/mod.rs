@@ -397,7 +397,7 @@ impl BackendImpl for SqlxBackend {
         storage::get_entries_by_verification_status(self, status).await
     }
 
-    async fn current_snapshot(&self, tree: &ID) -> Result<Snapshot> {
+    async fn snapshot(&self, tree: &ID) -> Result<Snapshot> {
         traversal::get_tips(self, tree).await.map(Snapshot::new)
     }
 
@@ -407,13 +407,13 @@ impl BackendImpl for SqlxBackend {
             .map(Snapshot::new)
     }
 
-    async fn store_snapshot_up_to(
+    async fn store_snapshot_at(
         &self,
         tree: &ID,
         store: &str,
-        main_entries: &[ID],
+        main_snapshot: &Snapshot,
     ) -> Result<Snapshot> {
-        traversal::get_store_tips_up_to_entries(self, tree, store, main_entries)
+        traversal::get_store_tips_up_to_entries(self, tree, store, main_snapshot.tips())
             .await
             .map(Snapshot::new)
     }
@@ -451,12 +451,7 @@ impl BackendImpl for SqlxBackend {
         traversal::get_tree_from_tips(self, tree, tips).await
     }
 
-    async fn get_store_at(
-        &self,
-        tree: &ID,
-        store: &str,
-        snapshot: &Snapshot,
-    ) -> Result<Vec<Entry>> {
+    async fn store_at(&self, tree: &ID, store: &str, snapshot: &Snapshot) -> Result<Vec<Entry>> {
         traversal::get_store_from_tips(self, tree, store, snapshot.tips()).await
     }
 

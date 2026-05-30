@@ -253,19 +253,14 @@ impl SettingsStore {
         self.set_auth_key(pubkey, key).await
     }
 
-    /// Add a delegated tree reference to the settings
+    /// Add a delegated tree reference to the settings.
     ///
-    /// The delegation is stored by root tree ID, extracted from `tree_ref.tree.root`.
-    ///
-    /// # Arguments
-    /// * `tree_ref` - The delegated tree reference to add
-    ///
-    /// # Returns
-    /// Result indicating success or failure
+    /// The delegation is keyed by `tree_ref.root` — the delegated database's
+    /// root ID, which the ref carries explicitly.
     pub async fn add_delegated_tree(&self, tree_ref: DelegatedTreeRef) -> Result<()> {
-        let root_id = tree_ref.tree.root.to_string();
+        let root = tree_ref.root.clone();
         self.inner
-            .set(format!("auth.delegations.{root_id}"), tree_ref)
+            .set(format!("auth.delegations.{root}"), tree_ref)
             .await
     }
 

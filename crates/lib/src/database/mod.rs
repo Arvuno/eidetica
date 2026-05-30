@@ -191,7 +191,7 @@ impl Database {
         initial_settings.set("auth", auth_settings.as_doc().clone());
 
         // Create the initial root entry using a temporary Database and Transaction.
-        // This placeholder ID should not exist in the backend, so current_snapshot will be empty.
+        // This placeholder ID should not exist in the backend, so the snapshot will be empty.
         let bootstrap_placeholder_id = format!(
             "bootstrap_root_{}",
             rand::thread_rng()
@@ -528,7 +528,7 @@ impl Database {
                 }
 
                 // Get current tips for the delegated tree
-                let tips = match instance.backend().current_snapshot(delegated_root_id).await {
+                let tips = match instance.backend().snapshot(delegated_root_id).await {
                     Ok(snap) => snap.into_tips(),
                     Err(_) => continue,
                 };
@@ -742,7 +742,7 @@ impl Database {
     /// # Returns
     /// A `Result<Transaction>` containing the new atomic transaction
     pub async fn new_transaction(&self) -> Result<Transaction> {
-        let snapshot = self.current_snapshot().await?;
+        let snapshot = self.snapshot().await?;
         self.new_transaction_at(&snapshot).await
     }
 
@@ -794,15 +794,18 @@ impl Database {
         T::new(&txn, name.into()).await
     }
 
-    /// Returns the current snapshot of the database — the set of tip entry IDs.
+    /// Returns a [`Snapshot`] identifying the database's current state.
     ///
-    /// A snapshot uniquely identifies the database state at a point in time.
+    /// A snapshot is the sorted, deduplicated set of DAG tips that fully
+    /// determines the database content reachable from this state; content-
+    /// addressing makes the mapping bijective given the database root.
     ///
-    /// # Returns
-    /// A `Result` containing the current `Snapshot`.
-    pub async fn current_snapshot(&self) -> Result<Snapshot> {
+    /// Pass the result to [`Database::new_transaction_at`] to pin a transaction
+    /// to this exact state, or pair it with `Database::root_id()` in a
+    /// `DelegatedTreeRef` to record the state at the point of delegation.
+    pub async fn snapshot(&self) -> Result<Snapshot> {
         let instance = self.instance()?;
-        instance.current_snapshot(&self.root).await
+        instance.snapshot(&self.root).await
     }
 
     /// Get the full `Entry` objects for the current tips of the main database branch.
@@ -811,7 +814,7 @@ impl Database {
     /// A `Result` containing a vector of the tip `Entry` objects or an error.
     pub async fn get_tip_entries(&self) -> Result<Vec<Entry>> {
         let instance = self.instance()?;
-        let snapshot = instance.current_snapshot(&self.root).await?;
+        let snapshot = instance.snapshot(&self.root).await?;
         let mut entries = Vec::new();
         for id in snapshot.tips() {
             entries.push(instance.get(id).await?);
@@ -1045,7 +1048,7 @@ impl Database {
     /// Get all entries in this database.
     ///
     /// ⚠️ **Warning**: This method loads all entries into memory. Use with caution on large databases.
-    /// Consider using `current_snapshot()` or `get_tip_entries()` for more efficient access patterns.
+    /// Consider using `snapshot()` or `get_tip_entries()` for more efficient access patterns.
     ///
     /// # Returns
     /// A `Result` containing a vector of all `Entry` objects in the database
